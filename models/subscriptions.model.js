@@ -1,0 +1,80 @@
+import mongoose from "mongoose";
+const subscriptionSchema = new mongoose.Schema({
+    name: {
+        type: String,
+        trim:true,
+        required: [true, 'Subscription name is required'],
+    },
+    price:{
+        type: Number,
+        required: [true, 'Subscription price is required'],
+        min:[0, 'price must be greater than 0'],
+    },
+    currency:{
+        type: String,
+        enum: ['USD', 'EUR', 'GBP', 'INR'],
+        default: 'USD',
+    },
+    frequency:{
+        type: String,
+        enum: ['monthly', 'yearly'],
+    },
+    category:{
+        type: String,
+        enum: ['video streaming', 'music streaming', 'software', 'education', 'other'],
+        required:true
+    },
+    paymentMethod:{
+        type: String,
+        enum: ['credit card', 'debit card', 'paypal', 'other'],
+        trim:true,
+        required:true
+    }, 
+    status:{
+        typr: String,
+        enum: ['active', 'inactive', 'canceled', 'paused'],
+        default:'active',
+        trim:true,  
+    },
+    startDate:{
+        type: Date,
+        required:true,
+        validate:{
+            validator: function(value){
+                return value >= new Date().setHours(0,0,0,0);
+            }
+        }
+    },
+    user:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:'User',
+        required:true,
+        index:true
+    },options:{timestamps:true}
+
+})
+
+// auto calculate renewal date if missing
+    subscriptionSchema.pre(save, function(next){
+        if(!this.renewalDate){
+            const renewwalPeriods = {
+                daily:1,
+                weekly:7,
+                monthly:30, 
+                yearly:365
+            }
+            this.renewalDate = new Date(this.startDate)
+            this.renewalDate.setDate(this.renewalDate.getDate() + (renewalPeriods[this.frequency]));
+        }
+    }
+)
+    if(this.renewalDate < new Date()){
+       this.status = 'expired';
+    }
+    next();
+
+
+const subscriptionModel = new mongoose.model('Subscription', subscriptionSchema);
+export default subscriptionModel;
+    
+
